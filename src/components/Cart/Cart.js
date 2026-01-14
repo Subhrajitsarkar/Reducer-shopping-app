@@ -5,6 +5,7 @@ import CartItem from './CartItem';
 
 const Cart = (props) => {
   const cartIsVisible = useSelector((state) => state.cart.cartIsVisible);
+  const items = useSelector((state) => state.cart.items);
 
   if (!cartIsVisible) {
     return null;
@@ -14,9 +15,9 @@ const Cart = (props) => {
     <Card className={classes.cart}>
       <h2>Your Shopping Cart</h2>
       <ul>
-        <CartItem
-          item={{ title: 'Test Item', quantity: 3, total: 18, price: 6 }}
-        />
+        {items.map((item) => (
+          <CartItem item={item} key={item.id} />
+        ))}
       </ul>
     </Card>
   );
