@@ -1,4 +1,5 @@
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { uiActions } from './uiSlice';
 
 const initialState = {
     cartIsVisible: false,
@@ -6,6 +7,59 @@ const initialState = {
     totalQuantity: 0,
     changed: false,
 };
+
+export const sendCartData = createAsyncThunk(
+    'cart/sendCartData',
+    async (cart, thunkAPI) => {
+        thunkAPI.dispatch(
+            uiActions.showNotification({
+                status: 'pending',
+                title: 'Sending...',
+                message: 'Sending cart data!',
+            })
+        );
+
+        try {
+            const response = await fetch(
+                'https://react-http-8cc91-default-rtdb.firebaseio.com/cart.json',
+                {
+                    method: 'PUT',
+                    body: JSON.stringify({ items: cart.items, totalQuantity: cart.totalQuantity }),
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('Sending cart data failed.');
+            }
+
+            thunkAPI.dispatch(
+                uiActions.showNotification({
+                    status: 'success',
+                    title: 'Success!',
+                    message: 'Sent cart data successfully!',
+                })
+            );
+            setTimeout(() => {
+                thunkAPI.dispatch(uiActions.hideNotification());
+            }, 3000);
+
+            return await response.json();
+        } catch (error) {
+            thunkAPI.dispatch(
+                uiActions.showNotification({
+                    status: 'error',
+                    title: 'Error!',
+                    message: 'Sending cart data failed!',
+                })
+            );
+            setTimeout(() => {
+                thunkAPI.dispatch(uiActions.hideNotification());
+            }, 3000);
+
+            return thunkAPI.rejectWithValue(error.message);
+        }
+    }
+);
 
 const cartSlice = createSlice({
     name: 'cart',
@@ -52,6 +106,15 @@ const cartSlice = createSlice({
             state.totalQuantity = action.payload.totalQuantity || 0;
             state.changed = false;
         },
+    },
+    extraReducers: (builder) => {
+        builder.addCase(sendCartData.fulfilled, (state, action) => {
+            state.changed = false;
+        });
+
+        builder.addCase(sendCartData.rejected, (state, action) => {
+            // nothing to change in cart state on error; handled via notifications
+        });
     },
 });
 
